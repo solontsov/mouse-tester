@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gaming Mouse Button Tester</title>
+    <style>
+        :root {
+            font-family: system-ui, sans-serif;
+            color-scheme: light dark
+        }
+
+        body {
+            max-width: 850px;
+            margin: 32px auto;
+            padding: 0 16px
+        }
+
+        h1 {
+            margin-bottom: 8px
+        }
+
+        p {
+            line-height: 1.5
+        }
+
+        .pad {
+            height: 260px;
+            border: 3px dashed #3484d5;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            text-align: center;
+            user-select: none;
+            touch-action: none;
+            background: color-mix(in srgb, #3484d5 9%, transparent);
+            font-size: 1.2rem;
+            font-weight: 600;
+            outline-offset: 4px
+        }
+
+        .pad:focus {
+            outline: 2px solid #3484d5
+        }
+
+        .pad.active {
+            background: color-mix(in srgb, #27a56d 25%, transparent);
+            border-color: #27a56d
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin: 18px 0 8px;
+            flex-wrap: wrap
+        }
+
+        button {
+            padding: 8px 14px;
+            cursor: pointer
+        }
+
+        textarea {
+            box-sizing: border-box;
+            width: 100%;
+            height: 260px;
+            resize: vertical;
+            font: 13px/1.5 ui-monospace, monospace;
+            padding: 12px
+        }
+
+        small {
+            display: block;
+            margin-top: 10px;
+            opacity: .8
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Gaming Mouse Tester</h1>
+    <p>Click inside the test rectangle. Mouse presses, releases, and wheel movements are recorded with the local time.
+        Side buttons are supported when exposed by your browser.</p>
+    <div id="pad" class="pad" tabindex="0" aria-label="Mouse test area">Press mouse buttons here</div>
+    <div class="row"><label for="log"><strong>Event log</strong></label><button id="clear" type="button">Clear
+            log</button></div>
+    <textarea id="log" readonly aria-label="Mouse event log"></textarea>
+    <small>Button codes: 0 = left, 1 = middle, 2 = right, 3 = back, 4 = forward. Additional buttons may report higher
+        codes. Browser or OS shortcuts can intercept some buttons.</small>
+    <script>
+        (() => {
+            const pad = document.getElementById('pad'), log = document.getElementById('log'), clear = document.getElementById('clear');
+            const names = { 0: 'Left', 1: 'Middle / wheel click', 2: 'Right', 3: 'Back / side', 4: 'Forward / side' };
+            const time = () => new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit', fractionalSecondDigits: 3 });
+            function write(text) { log.value += `[${time()}] ${text}\n`; log.scrollTop = log.scrollHeight; }
+            function buttonName(n) { return `${names[n] || 'Extra button'} (code ${n})`; }
+            pad.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; pad.classList.add('active'); write(`DOWN: ${buttonName(e.button)} | buttons mask: ${e.buttons}`); });
+            pad.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') return; pad.classList.toggle('active', e.buttons !== 0); write(`UP: ${buttonName(e.button)} | buttons mask: ${e.buttons}`); });
+            // Mouse events can expose additional button presses during an existing pointer interaction.
+            pad.addEventListener('mousedown', e => { if (e.button !== 0) write(`MOUSE DOWN: ${buttonName(e.button)} | buttons mask: ${e.buttons}`); });
+            pad.addEventListener('mouseup', e => { if (e.button !== 0) write(`MOUSE UP: ${buttonName(e.button)} | buttons mask: ${e.buttons}`); });
+            pad.addEventListener('wheel', e => { e.preventDefault(); write(`WHEEL: ${e.deltaY < 0 ? 'up' : e.deltaY > 0 ? 'down' : 'horizontal'} | deltaX: ${e.deltaX}, deltaY: ${e.deltaY}`); }, { passive: false });
+            pad.addEventListener('contextmenu', e => e.preventDefault());
+            pad.addEventListener('auxclick', e => e.preventDefault());
+            pad.addEventListener('pointerleave', () => pad.classList.remove('active'));
+            clear.addEventListener('click', () => { log.value = ''; });
+            write('Ready. Test your mouse in the rectangle above.');
+        })();
+    </script>
+</body>
+
+</html>
